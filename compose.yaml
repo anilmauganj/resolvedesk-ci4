@@ -1,0 +1,63 @@
+name: resolvedesk
+
+services:
+  # PHP Application
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - resolvedesk-network
+
+  # MariaDB Database
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Required}
+      DB_DEV_PASSWORD: ${DB_DEV_PASSWORD:?Required}
+      DB_TEST_PASSWORD: ${DB_TEST_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/database/init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - resolvedesk-network
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - resolvedesk-network
+
+# Persistent Storage
+volumes:
+  db-data:
+
+# Application Network
+networks:
+  resolvedesk-network:
+    driver: bridge

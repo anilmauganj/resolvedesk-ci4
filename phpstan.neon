@@ -1,0 +1,20 @@
+parameters:
+    level: 5
+
+    paths:
+        - app
+        - tests
+
+    bootstrapFiles:
+        - vendor/codeigniter4/framework/system/Test/bootstrap.php
+
+    dynamicConstantNames:
+        - ENVIRONMENT
+        - CI_DEBUG
+
+    excludePaths:
+        analyse:
+            - app/Views/errors/*
+            - app/Views/welcome_message.php
+
+    tmpDir: writable/cache/phpstan

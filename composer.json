@@ -1,0 +1,68 @@
+{
+  "name": "resolvedesk/resolvedesk",
+  "description": "Enterprise-style multi-tenant helpdesk and ticket management system built with CodeIgniter 4.",
+  "license": "MIT",
+  "type": "project",
+  "keywords": [
+    "resolvedesk",
+    "helpdesk",
+    "ticket-management",
+    "multi-tenant",
+    "codeigniter4",
+    "php",
+    "mariadb"
+  ],
+  "require": {
+    "php": "^8.2",
+    "codeigniter4/framework": "^4.7"
+  },
+  "require-dev": {
+    "fakerphp/faker": "^1.9",
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "mikey179/vfsstream": "^1.6",
+    "phpstan/phpstan": "^2.4",
+    "phpunit/phpunit": "^10.5.16"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/",
+      "Config\\": "app/Config/"
+    },
+    "exclude-from-classmap": [
+      "**/Database/Migrations/**"
+    ]
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\Support\\": "tests/_support"
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": "@php vendor/bin/phpunit --configuration phpunit.dist.xml --no-coverage",
+    "coverage": [
+      "@putenv XDEBUG_MODE=coverage",
+      "@php vendor/bin/phpunit --configuration phpunit.dist.xml --coverage-text"
+    ],
+    "analyse": "@php vendor/bin/phpstan analyse --memory-limit=512M",
+    "lint": "@php vendor/bin/php-cs-fixer fix --dry-run --diff",
+    "format": "@php vendor/bin/php-cs-fixer fix",
+    "quality": [
+      "@lint",
+      "@analyse",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run automated tests without code coverage",
+    "coverage": "Run automated tests with Xdebug code coverage",
+    "analyse": "Run PHPStan static code analysis",
+    "lint": "Check PSR-12 coding standards",
+    "format": "Automatically fix coding standard violations",
+    "quality": "Run all automated code quality checks"
+  }
+}
