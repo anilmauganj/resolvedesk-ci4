@@ -122,6 +122,128 @@ final class DatabaseSafetyTest extends CIUnitTestCase
         );
     }
 
+    public function testExplicitDefaultConfigurationUsesTestingDatabase(): void
+    {
+        $config = new Database();
+
+        $this->assertSame(
+            'resolvedesk_test',
+            $config->default['database']
+        );
+    }
+
+    public function testExplicitDefaultConfigurationUsesTestingUser(): void
+    {
+        $config = new Database();
+
+        $this->assertSame(
+            'resolvedesk_test_user',
+            $config->default['username']
+        );
+    }
+
+    public function testGuardRejectsUnsafeDatabaseDriver(): void
+    {
+        $this->assertUnsafeConfiguration(
+            'database.tests.DBDriver',
+            'SQLite3',
+            'Unsafe testing database driver.'
+        );
+    }
+
+    public function testExplicitDefaultDatabaseConnectionIsSafe(): void
+    {
+        $config = new Database();
+
+        $this->assertSame(
+            'resolvedesk_test',
+            $config->default['database']
+        );
+
+        $this->assertSame(
+            'resolvedesk_test_user',
+            $config->default['username']
+        );
+
+        $db = Database::connect('default', false);
+
+        try {
+            $result = $db->query(
+                "SELECT DATABASE() AS database_name,
+                 SUBSTRING_INDEX(CURRENT_USER(), '@', 1) AS username"
+            )->getRowArray();
+
+            $this->assertSame(
+                'resolvedesk_test',
+                $result['database_name']
+            );
+
+            $this->assertSame(
+                'resolvedesk_test_user',
+                $result['username']
+            );
+        } finally {
+            $db->close();
+        }
+    }
+
+    public function testGuardRejectsDatabaseFailover(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage(
+            'Database failover is not allowed in testing.'
+        );
+
+        new class () extends Database {
+            public function __construct()
+            {
+                $this->tests['database'] = 'resolvedesk_test';
+                $this->tests['username'] = 'resolvedesk_test_user';
+
+                $this->tests['failover'] = [
+                    [
+                        'hostname' => 'db',
+                        'database' => 'resolvedesk_dev',
+                    ],
+                ];
+
+                parent::__construct();
+            }
+        };
+    }
+
+    public function testDevelopmentEnvironmentFileIsNotAccessible(): void
+    {
+        $this->assertFileDoesNotExist(ROOTPATH . '.env');
+    }
+
+    public function testDockerSecretsFileIsNotAccessible(): void
+    {
+        $this->assertFileDoesNotExist(ROOTPATH . '.env.docker');
+    }
+
+    public function testDevelopmentCredentialsAreNotAvailable(): void
+    {
+        $keys = [
+            'database.default.password',
+            'database_default_password',
+            'DB_DEV_PASSWORD',
+            'DB_ROOT_PASSWORD',
+            'MARIADB_ROOT_PASSWORD',
+        ];
+
+        foreach ($keys as $key) {
+            $available = isset($_ENV[$key])
+                || isset($_SERVER[$key])
+                || getenv($key) !== false;
+
+            $this->assertFalse(
+                $available,
+                'Unsafe environment variable is available: ' . $key
+            );
+        }
+    }
+
     private function assertUnsafeConfiguration(
         string $key,
         string $value,

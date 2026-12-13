@@ -1035,33 +1035,33 @@ Browser automation tools may be introduced after the initial web interfaces are 
 ### Execute All Configured Tests
 
 ```bash
-docker compose --env-file .env.docker exec app composer test
+docker compose --env-file .env.docker run --rm test composer test
 ```
 
 ### Execute a Specific Test Class
 
 ```bash
-docker compose --env-file .env.docker exec app \
-    php vendor/bin/phpunit --filter DatabaseSafetyTest
+docker compose --env-file .env.docker run --rm test \
+    php vendor/bin/phpunit --filter DatabaseSafetyTest --no-coverage
 ```
 
 ### Generate Code Coverage
 
 ```bash
-docker compose --env-file .env.docker exec -e XDEBUG_MODE=coverage app \
+docker compose --env-file .env.docker run --rm test \
     composer coverage
 ```
 
 ### Execute Static Analysis
 
 ```bash
-docker compose --env-file .env.docker exec app composer analyse
+docker compose --env-file .env.docker run --rm test composer analyse
 ```
 
 ### Verify Coding Standards
 
 ```bash
-docker compose --env-file .env.docker exec app composer lint
+docker compose --env-file .env.docker run --rm test composer lint
 ```
 
 ### Apply Code Formatting
@@ -1073,7 +1073,7 @@ docker compose --env-file .env.docker exec app composer format
 ### Execute Complete Quality Gate
 
 ```bash
-docker compose --env-file .env.docker exec app composer quality
+docker compose --env-file .env.docker run --rm test composer quality
 ```
 
 Multiline examples using backslash continuation are intended for Bash-compatible shells.
@@ -1216,8 +1216,8 @@ The initial project foundation has the following verified local baseline:
 
 | Component                     | Result                         |
 | ----------------------------- | ------------------------------ |
-| PHPUnit                       | 13 tests passed                |
-| Assertions                    | 25                             |
+| PHPUnit                       | 21 tests passed                |
+| Assertions                    | 41                             |
 | PHPStan                       | Level 5, no reported errors    |
 | PHP CS Fixer                  | No required formatting changes |
 | Initial line coverage         | 16.19%                         |

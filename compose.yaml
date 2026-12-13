@@ -1,7 +1,7 @@
 name: resolvedesk
 
 services:
-  # PHP Application
+  # PHP Application - Development Environment
   app:
     build:
       context: .
@@ -16,48 +16,113 @@ services:
     networks:
       - resolvedesk-network
 
+  # Isolated Automated Testing and Quality Checks
+  test:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+
+    profiles:
+      - test
+
+    # Testing credentials only
+    environment:
+      CI_ENVIRONMENT: testing
+      database_tests_hostname: db
+      database_tests_database: resolvedesk_test
+      database_tests_username: resolvedesk_test_user
+      database_tests_password: "${DB_TEST_PASSWORD:?Required}"
+      database_tests_DBDriver: MySQLi
+      database_tests_port: "3306"
+
+    # Read-only project files and quality configurations
+    volumes:
+      - ./app:/var/www/html/app:ro
+      - ./tests:/var/www/html/tests:ro
+      - ./vendor:/var/www/html/vendor:ro
+      - ./public:/var/www/html/public:ro
+      - ./composer.json:/var/www/html/composer.json:ro
+      - ./composer.lock:/var/www/html/composer.lock:ro
+      - ./phpunit.dist.xml:/var/www/html/phpunit.dist.xml:ro
+      - ./phpstan.neon:/var/www/html/phpstan.neon:ro
+      - ./.php-cs-fixer.dist.php:/var/www/html/.php-cs-fixer.dist.php:ro
+
+    # Isolated temporary runtime storage
+    tmpfs:
+      - /var/www/html/writable
+      - /var/www/html/build
+
+    # Initialize required runtime directories
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - 'mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar build/logs; exec "$$@"'
+      - --
+
+    # Default automated test command
+    command:
+      - php
+      - vendor/bin/phpunit
+      - --no-coverage
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - resolvedesk-network
+
   # MariaDB Database
   db:
     image: mariadb:11.4
     restart: unless-stopped
+
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Required}
       DB_DEV_PASSWORD: ${DB_DEV_PASSWORD:?Required}
       DB_TEST_PASSWORD: ${DB_TEST_PASSWORD:?Required}
+
     ports:
       - "127.0.0.1:3308:3306"
+
     volumes:
       - db-data:/var/lib/mysql
       - ./docker/database/init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+
     networks:
       - resolvedesk-network
 
-  # phpMyAdmin
+  # phpMyAdmin - Database Administration
   phpmyadmin:
     image: phpmyadmin:5.2
+
     ports:
       - "127.0.0.1:8081:80"
+
     environment:
       PMA_HOST: db
       PMA_PORT: 3306
       UPLOAD_LIMIT: 64M
+
     depends_on:
       db:
         condition: service_healthy
+
     networks:
       - resolvedesk-network
 
-# Persistent Storage
+# Persistent Database Storage
 volumes:
   db-data:
 
-# Application Network
+# Internal Application Network
 networks:
   resolvedesk-network:
     driver: bridge
