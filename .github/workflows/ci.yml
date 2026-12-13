@@ -1,0 +1,86 @@
+name: ResolveDesk CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Build, Test and Quality Check
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare CI environment
+        run: |
+          ROOT_PASSWORD=$(openssl rand -hex 16)
+          DEV_PASSWORD=$(openssl rand -hex 16)
+          TEST_PASSWORD=$(openssl rand -hex 16)
+
+          echo "::add-mask::$ROOT_PASSWORD"
+          echo "::add-mask::$DEV_PASSWORD"
+          echo "::add-mask::$TEST_PASSWORD"
+
+          printf "DB_ROOT_PASSWORD=%s\nDB_DEV_PASSWORD=%s\nDB_TEST_PASSWORD=%s\n" \
+            "$ROOT_PASSWORD" "$DEV_PASSWORD" "$TEST_PASSWORD" > .env.docker
+
+          cp .env.example .env
+
+          sed -i "s|^database.default.password.*|database.default.password = '$DEV_PASSWORD'|" .env
+
+          sed -i "s|^database.tests.password.*|database.tests.password = '$TEST_PASSWORD'|" .env
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose --env-file .env.docker config --quiet
+
+      - name: Build and start containers
+        run: |
+          docker compose --env-file .env.docker up -d --build app
+
+      - name: Install Composer dependencies
+        run: |
+          docker compose --env-file .env.docker exec -T app \
+            composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Validate Composer configuration
+        run: |
+          docker compose --env-file .env.docker exec -T app \
+            composer validate
+
+      - name: Run automated quality gate
+        run: |
+          docker compose --env-file .env.docker exec -T app \
+            composer quality
+
+      - name: Generate code coverage
+        run: |
+          docker compose --env-file .env.docker exec -T \
+            -e XDEBUG_MODE=coverage app \
+            php vendor/bin/phpunit \
+            --configuration phpunit.dist.xml \
+            --coverage-text
+
+      - name: Stop containers
+        if: always()
+        run: |
+          if [ -f .env.docker ]; then
+            docker compose --env-file .env.docker down -v
+          fi
