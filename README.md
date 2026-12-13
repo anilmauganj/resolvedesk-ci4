@@ -211,27 +211,35 @@ ResolveDesk uses PHPUnit for automated testing.
 ### Run Tests
 
 ```powershell
-docker compose --env-file .env.docker exec app composer test
+docker compose --env-file .env.docker run --rm test composer test
 ```
 
 ### Generate Code Coverage
 
 ```powershell
-docker compose --env-file .env.docker exec app composer coverage
+docker compose --env-file .env.docker run --rm test composer coverage
 ```
 
 The HTML coverage report is generated at:
 
 ```text
 build/logs/html/index.html
+
 ```
+
+Coverage reports are generated inside the isolated test container.
+
+The HTML and Clover XML reports use temporary container storage
+and are removed when the test container exits.
+
+Persistent coverage artifact storage is planned for a future release.
 
 ## Static Code Analysis
 
 PHPStan is configured at Level 5.
 
 ```powershell
-docker compose --env-file .env.docker exec app composer analyse
+docker compose --env-file .env.docker run --rm test composer analyse
 ```
 
 ## Coding Standards
@@ -241,7 +249,7 @@ ResolveDesk uses PSR-12 coding standards with PHP CS Fixer.
 Check coding standards:
 
 ```powershell
-docker compose --env-file .env.docker exec app composer lint
+docker compose --env-file .env.docker run --rm test composer lint
 ```
 
 Automatically format source code:
@@ -255,7 +263,7 @@ docker compose --env-file .env.docker exec app composer format
 Run all code quality checks using a single command.
 
 ```powershell
-docker compose --env-file .env.docker exec app composer quality
+docker compose --env-file .env.docker run --rm test composer quality
 ```
 
 The quality gate includes:

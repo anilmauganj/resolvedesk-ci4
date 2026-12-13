@@ -1200,7 +1200,7 @@ Each business feature shall follow:
 ### Quality Command
 
 ```bash
-docker compose --env-file .env.docker exec app composer quality
+docker compose --env-file .env.docker run --rm test composer quality
 ```
 
 ---

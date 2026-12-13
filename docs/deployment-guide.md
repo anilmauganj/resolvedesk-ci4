@@ -538,31 +538,31 @@ Reference-data seeders should be safely repeatable.
 ### Execute Automated Tests
 
 ```powershell
-docker compose --env-file .env.docker exec app composer test
+docker compose --env-file .env.docker run --rm test composer test
 ```
 
 ### Execute Static Analysis
 
 ```powershell
-docker compose --env-file .env.docker exec app composer analyse
+docker compose --env-file .env.docker run --rm test composer analyse
 ```
 
 ### Verify Coding Standards
 
 ```powershell
-docker compose --env-file .env.docker exec app composer lint
+docker compose --env-file .env.docker run --rm test composer lint
 ```
 
 ### Generate Coverage Reports
 
 ```powershell
-docker compose --env-file .env.docker exec -e XDEBUG_MODE=coverage app composer coverage
+docker compose --env-file .env.docker run --rm test composer coverage
 ```
 
 ### Execute Complete Quality Gate
 
 ```powershell
-docker compose --env-file .env.docker exec app composer quality
+docker compose --env-file .env.docker run --rm test composer quality
 ```
 
 Quality verification shall be completed before releasing application changes.

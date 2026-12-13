@@ -91,7 +91,6 @@ class Database extends Config
         parent::__construct();
 
         if (ENVIRONMENT === 'testing') {
-
             $this->defaultGroup = 'tests';
 
             // Prevent accidental use of an incorrect database.
@@ -114,6 +113,25 @@ class Database extends Config
                     'DSN is not allowed for testing database.'
                 );
             }
+
+            // Enforce the supported testing database driver.
+            if ($this->tests['DBDriver'] !== 'MySQLi') {
+                throw new \RuntimeException(
+                    'Unsafe testing database driver.'
+                );
+            }
+
+
+            // Prevent alternative database connections during testing.
+            if (!empty($this->tests['failover'])) {
+                throw new \RuntimeException(
+                    'Database failover is not allowed in testing.'
+                );
+            }
+
+            // Prevent explicit default connections from using
+            // development database configuration.
+            $this->default = $this->tests;
         }
     }
 }

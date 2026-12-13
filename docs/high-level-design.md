@@ -727,7 +727,7 @@ ResolveDesk uses the following engineering tools:
 The combined quality command is:
 
 ```bash
-composer quality
+docker compose --env-file .env.docker run --rm test composer quality
 ```
 
 Changes shall pass the configured quality checks before merging.

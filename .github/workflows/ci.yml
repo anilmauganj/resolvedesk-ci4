@@ -30,6 +30,8 @@ jobs:
 
       - name: Prepare CI environment
         run: |
+          umask 077
+
           ROOT_PASSWORD=$(openssl rand -hex 16)
           DEV_PASSWORD=$(openssl rand -hex 16)
           TEST_PASSWORD=$(openssl rand -hex 16)
@@ -41,46 +43,46 @@ jobs:
           printf "DB_ROOT_PASSWORD=%s\nDB_DEV_PASSWORD=%s\nDB_TEST_PASSWORD=%s\n" \
             "$ROOT_PASSWORD" "$DEV_PASSWORD" "$TEST_PASSWORD" > .env.docker
 
-          cp .env.example .env
-
-          sed -i "s|^database.default.password.*|database.default.password = '$DEV_PASSWORD'|" .env
-
-          sed -i "s|^database.tests.password.*|database.tests.password = '$TEST_PASSWORD'|" .env
-
       - name: Validate Docker Compose
         run: |
-          docker compose --env-file .env.docker config --quiet
+          docker compose --env-file .env.docker \
+            --profile test config --quiet
 
-      - name: Build and start containers
+      - name: Build Docker images
         run: |
-          docker compose --env-file .env.docker up -d --build app
+          docker compose --env-file .env.docker \
+            build app test
 
       - name: Install Composer dependencies
         run: |
-          docker compose --env-file .env.docker exec -T app \
+          docker compose --env-file .env.docker \
+            run --rm -T --no-deps app \
             composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Start database container
+        run: |
+          docker compose --env-file .env.docker \
+            up -d --wait db
 
       - name: Validate Composer configuration
         run: |
-          docker compose --env-file .env.docker exec -T app \
-            composer validate
+          docker compose --env-file .env.docker \
+            run --rm -T test composer validate
 
-      - name: Run automated quality gate
+      - name: Run isolated automated quality gate
         run: |
-          docker compose --env-file .env.docker exec -T app \
-            composer quality
+          docker compose --env-file .env.docker \
+            run --rm -T test composer quality
 
       - name: Generate code coverage
         run: |
-          docker compose --env-file .env.docker exec -T \
-            -e XDEBUG_MODE=coverage app \
-            php vendor/bin/phpunit \
-            --configuration phpunit.dist.xml \
-            --coverage-text
+          docker compose --env-file .env.docker \
+            run --rm -T test composer coverage
 
-      - name: Stop containers
+      - name: Stop containers and clean CI resources
         if: always()
         run: |
           if [ -f .env.docker ]; then
-            docker compose --env-file .env.docker down -v
+            docker compose --env-file .env.docker \
+              --profile test down -v
           fi
