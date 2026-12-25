@@ -46,6 +46,8 @@ services:
       - ./phpunit.dist.xml:/var/www/html/phpunit.dist.xml:ro
       - ./phpstan.neon:/var/www/html/phpstan.neon:ro
       - ./.php-cs-fixer.dist.php:/var/www/html/.php-cs-fixer.dist.php:ro
+      - ./spark:/var/www/html/spark:ro
+      - ./scripts:/var/www/html/scripts:ro
 
     # Isolated temporary runtime storage
     tmpfs:
